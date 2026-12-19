@@ -1,0 +1,24 @@
+bundle:
+  name: teletrust_ai
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Existing Unity Catalog catalog to build into (required, no default).
+  warehouse_id:
+    description: SQL warehouse used by the dashboard and app.
+
+sync:
+  exclude:
+    - tests/**
+
+targets:
+  dev:
+    mode: development
+    default: true
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}

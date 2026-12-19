@@ -1,0 +1,52 @@
+resources:
+  jobs:
+    teletrust_pipeline:
+      name: teletrust_pipeline
+      description: Synthetic telecom test data, Bronze to Gold with quality gates.
+      tags:
+        aidevkit_project: ai-dev-kit
+        project: teletrust
+      performance_target: PERFORMANCE_OPTIMIZED # a person waits on the demo
+      max_concurrent_runs: 1
+      timeout_seconds: 3600
+      parameters:
+        - {name: catalog, default: "${var.catalog}"}
+        - {name: environment, default: "${bundle.target}"}
+        - {name: batch_id, default: BATCH-001}
+        - {name: fault_injection, default: "false"}
+        - {name: ai_endpoint, default: ""}
+        - {name: run_id, default: "{{job.run_id}}"}
+        - {name: simulate, default: ""} # test hook: transient | dependency (dev, BATCH-9xx only)
+      email_notifications:
+        on_failure: ["${workspace.current_user.userName}"]
+      # No retries: data-quality outcomes are deterministic, and every stage is safe to repair-run.
+      tasks:
+        - task_key: generate_synthetic_data
+          max_retries: 0
+          disable_auto_optimization: true # no platform retries; the app classifies and retries
+          timeout_seconds: 900
+          notebook_task: {notebook_path: ../notebooks/01_generate_and_land.py}
+        - task_key: ingest_bronze
+          depends_on: [{task_key: generate_synthetic_data}]
+          max_retries: 0
+          disable_auto_optimization: true # no platform retries; the app classifies and retries
+          timeout_seconds: 900
+          notebook_task: {notebook_path: ../notebooks/02_bronze_ingestion.py}
+        - task_key: validate_and_mask_silver
+          depends_on: [{task_key: ingest_bronze}]
+          max_retries: 0
+          disable_auto_optimization: true # no platform retries; the app classifies and retries
+          timeout_seconds: 900
+          notebook_task: {notebook_path: ../notebooks/03_silver_validation_masking.py}
+        - task_key: publish_gold
+          depends_on: [{task_key: validate_and_mask_silver}]
+          max_retries: 0
+          disable_auto_optimization: true # no platform retries; the app classifies and retries
+          timeout_seconds: 900
+          notebook_task: {notebook_path: ../notebooks/04_gold_publish.py}
+        - task_key: score_and_summarize
+          depends_on: [{task_key: publish_gold}]
+          max_retries: 0
+          disable_auto_optimization: true # no platform retries; the app classifies and retries
+          timeout_seconds: 900
+          notebook_task: {notebook_path: ../notebooks/05_anomaly_and_incidents.py}

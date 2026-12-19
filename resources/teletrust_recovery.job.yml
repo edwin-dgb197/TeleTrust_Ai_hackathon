@@ -1,0 +1,29 @@
+resources:
+  jobs:
+    teletrust_recovery:
+      name: teletrust_recovery
+      description: One approval-gated recovery action (request, approve, reject or execute), test mode only.
+      tags: {aidevkit_project: ai-dev-kit, project: teletrust}
+      performance_target: PERFORMANCE_OPTIMIZED # a person is waiting
+      max_concurrent_runs: 1 # serialises decisions, so two clicks cannot race
+      queue: {enabled: true}
+      parameters:
+        - {name: catalog, default: "${var.catalog}"}
+        - {name: environment, default: "${bundle.target}"}
+        - {name: batch_id, default: BATCH-001}
+        - {name: action, default: ""}
+        - {name: approval_id, default: ""}
+        - {name: reason, default: ""}
+        - {name: actor, default: ""}
+        - {name: run_id, default: "{{job.run_id}}"}
+      email_notifications:
+        on_failure: ["${workspace.current_user.userName}"]
+      tasks:
+        - task_key: recovery_action
+          max_retries: 0
+          disable_auto_optimization: true # no platform retries; the app classifies and retries
+          timeout_seconds: 900
+          notebook_task:
+            notebook_path: ../notebooks/07_recovery_action.py
+            base_parameters: # not job parameters, so a run request cannot override the approver list
+              approvers: "${workspace.current_user.userName}"

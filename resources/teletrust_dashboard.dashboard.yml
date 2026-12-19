@@ -1,0 +1,9 @@
+resources:
+  dashboards:
+    teletrust_dashboard:
+      display_name: TeleTrust AI operations
+      file_path: ../dashboards/teletrust.lvdash.json
+      warehouse_id: ${var.warehouse_id}
+      dataset_catalog: ${var.catalog}
+      dataset_schema: telecom_ops
+      embed_credentials: false # viewers need their own access; publishing grants nothing

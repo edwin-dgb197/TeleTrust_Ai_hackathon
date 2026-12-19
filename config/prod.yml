@@ -1,0 +1,18 @@
+# No workspace values are committed. catalog comes from the job parameter or DATABRICKS_CATALOG.
+databricks:
+  catalog: ${DATABRICKS_CATALOG}
+data:
+  random_seed: 42
+  customers: 500
+  subscriptions: 500
+  payments: 1000
+  late_arrival_threshold_hours: 24
+privacy:
+  secret_scope: teletrust   # scope/key holding the HMAC key; the value is never committed
+  secret_key: hmac_key
+anomaly:
+  low_max: 19
+  medium_max: 49
+ai:
+  endpoint_name: ${DATABRICKS_MODEL_ENDPOINT}   # empty = deterministic template
+  prompt_version: "1.0"

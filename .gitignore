@@ -1,0 +1,10 @@
+.env
+.databricks/
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+# Kept local: they show personal details or workspace addresses
+docs/screenshots/
+docs/prod-deployment.md
+docs/progress-report.md

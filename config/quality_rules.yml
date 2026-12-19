@@ -1,0 +1,14 @@
+# Rules are implemented in src/teletrust/silver.py. This file sets the publication policy:
+# a failure of any critical rule holds the whole batch. Other failures are quarantined
+# (or, for late/duplicate/new-column, flagged as warnings) without holding it.
+rule_version: "1.0"
+critical_rules:
+  - PARSE_ERROR
+  - SCHEMA_MISSING_COLUMN
+  - SCHEMA_UNKNOWN_COLUMN
+  - CUSTOMER_ID_REQUIRED
+  - TRANSACTION_ID_REQUIRED
+  - PAYMENT_AMOUNT_FORMAT
+  - PAYMENT_AMOUNT_POSITIVE
+  - CUSTOMER_REFERENCE_EXISTS
+  - SUBSCRIPTION_REFERENCE_EXISTS

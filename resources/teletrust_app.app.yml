@@ -1,0 +1,22 @@
+# Access given to the app service principal is listed in docs/security-and-privacy.md.
+variables:
+  app_name:
+    default: teletrust-${workspace.current_user.domain_friendly_name}
+
+resources:
+  apps:
+    teletrust_app:
+      name: ${var.app_name}
+      description: TeleTrust incident inspection and approval-gated test-mode recovery.
+      source_code_path: ../app
+      config:
+        command: ["streamlit", "run", "app.py"]
+        env:
+          - {name: TELETRUST_CATALOG, value: "${var.catalog}"}
+          - {name: DATABRICKS_WAREHOUSE_ID, value_from: warehouse}
+          - {name: RECOVERY_JOB_ID, value_from: recovery-job}
+      resources:
+        - name: warehouse
+          sql_warehouse: {id: "${var.warehouse_id}", permission: CAN_USE}
+        - name: recovery-job
+          job: {id: "${resources.jobs.teletrust_recovery.id}", permission: CAN_MANAGE_RUN}

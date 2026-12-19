@@ -1,0 +1,2416 @@
+{
+ "datasets": [
+  {
+   "name": "overview",
+   "displayName": "Batch overview",
+   "queryLines": [
+    "SELECT * FROM v_batch_overview ORDER BY batch_id "
+   ]
+  },
+  {
+   "name": "latest",
+   "displayName": "Latest batch",
+   "queryLines": [
+    "SELECT batch_id AS latest_batch, publication_type, status AS latest_status,\n        records_read, records_published, records_quarantined, unique_affected, rule_violations,\n        risk_score, risk_level, reconciled, run_id, started_at, ended_at, duration_seconds\n        FROM v_batch_overview ORDER BY updated_at DESC LIMIT 1 "
+   ]
+  },
+  {
+   "name": "violations",
+   "displayName": "Rule violations",
+   "queryLines": [
+    "SELECT * FROM v_rule_violations ORDER BY batch_id, violations DESC "
+   ]
+  },
+  {
+   "name": "runs",
+   "displayName": "Run history",
+   "queryLines": [
+    "SELECT * FROM v_run_history ORDER BY started_at DESC "
+   ]
+  },
+  {
+   "name": "ledger",
+   "displayName": "Source ledger",
+   "queryLines": [
+    "SELECT * FROM v_source_ledger ORDER BY ingested_at "
+   ]
+  },
+  {
+   "name": "risk",
+   "displayName": "Risk components",
+   "queryLines": [
+    "SELECT * FROM v_risk_components ORDER BY batch_id, contribution DESC "
+   ]
+  },
+  {
+   "name": "lineage",
+   "displayName": "Gold lineage",
+   "queryLines": [
+    "SELECT batch_id, dataset, source_file, run_id, COUNT(*) AS gold_rows,\n        COUNT(DISTINCT test_key) AS distinct_keys FROM v_lineage GROUP BY batch_id, dataset, source_file, run_id\n        ORDER BY batch_id, dataset "
+   ]
+  },
+  {
+   "name": "incidents",
+   "displayName": "Incidents",
+   "queryLines": [
+    "SELECT incident_id, batch_id, status AS incident_status, severity AS risk_level,\n        opened_at, summary_type, latest_approval_state, latest_approval_id, latest_recovery_result,\n        get_json_object(payload_json, '$.quarantined_records') AS quarantined_records,\n        get_json_object(payload_json, '$.total_records') AS total_records,\n        get_json_object(payload_json, '$.risk_score') AS risk_score,\n        get_json_object(payload_json, '$.rule_failures') AS rule_codes,\n        get_json_object(summary_json, '$.what_happened') AS what_happened,\n        get_json_object(summary_json, '$.evidence') AS evidence,\n        get_json_object(summary_json, '$.next_checks') AS next_checks\n        FROM v_incidents ORDER BY opened_at DESC "
+   ]
+  },
+  {
+   "name": "approvals",
+   "displayName": "Approval audit",
+   "queryLines": [
+    "SELECT * FROM v_approvals ORDER BY event_at DESC "
+   ]
+  },
+  {
+   "name": "evidence",
+   "displayName": "Masked evidence",
+   "queryLines": [
+    "SELECT * FROM v_masked_evidence ORDER BY batch_id, line_number "
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "name": "overview",
+   "displayName": "Pipeline overview",
+   "pageType": "PAGE_TYPE_CANVAS",
+   "layoutVersion": "GRID_V1",
+   "layout": [
+    {
+     "widget": {
+      "name": "overview-note",
+      "multilineTextboxSpec": {
+       "lines": [
+        "## Pipeline overview\n",
+        "\n",
+        "Synthetic test data only. Totals cover the batches selected by the filters. **Rule violations** count rule hits; **affected** and **quarantined** count distinct records."
+       ]
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 2
+     }
+    },
+    {
+     "widget": {
+      "name": "overview-0-0",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "overview",
+         "disaggregated": false,
+         "fields": [
+          {
+           "name": "sum(records_read)",
+           "expression": "SUM(`records_read`)"
+          }
+         ]
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "counter",
+       "frame": {
+        "showTitle": true,
+        "title": "Source rows read"
+       },
+       "encodings": {
+        "value": {
+         "fieldName": "sum(records_read)",
+         "displayName": "Source rows read"
+        }
+       }
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 2,
+      "width": 3,
+      "height": 3
+     }
+    },
+    {
+     "widget": {
+      "name": "overview-0-1",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "overview",
+         "disaggregated": false,
+         "fields": [
+          {
+           "name": "sum(records_published)",
+           "expression": "SUM(`records_published`)"
+          }
+         ]
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "counter",
+       "frame": {
+        "showTitle": true,
+        "title": "Published rows"
+       },
+       "encodings": {
+        "value": {
+         "fieldName": "sum(records_published)",
+         "displayName": "Published rows"
+        }
+       }
+      }
+     },
+     "position": {
+      "x": 3,
+      "y": 2,
+      "width": 3,
+      "height": 3
+     }
+    },
+    {
+     "widget": {
+      "name": "overview-0-2",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "overview",
+         "disaggregated": false,
+         "fields": [
+          {
+           "name": "sum(records_quarantined)",
+           "expression": "SUM(`records_quarantined`)"
+          }
+         ]
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "counter",
+       "frame": {
+        "showTitle": true,
+        "title": "Quarantined records"
+       },
+       "encodings": {
+        "value": {
+         "fieldName": "sum(records_quarantined)",
+         "displayName": "Quarantined records"
+        }
+       }
+      }
+     },
+     "position": {
+      "x": 6,
+      "y": 2,
+      "width": 3,
+      "height": 3
+     }
+    },
+    {
+     "widget": {
+      "name": "overview-0-3",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "overview",
+         "disaggregated": false,
+         "fields": [
+          {
+           "name": "sum(unique_affected)",
+           "expression": "SUM(`unique_affected`)"
+          }
+         ]
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "counter",
+       "frame": {
+        "showTitle": true,
+        "title": "Affected records"
+       },
+       "encodings": {
+        "value": {
+         "fieldName": "sum(unique_affected)",
+         "displayName": "Affected records"
+        }
+       }
+      }
+     },
+     "position": {
+      "x": 9,
+      "y": 2,
+      "width": 3,
+      "height": 3
+     }
+    },
+    {
+     "widget": {
+      "name": "overview-1-0",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "latest",
+         "disaggregated": true,
+         "fields": [
+          {
+           "name": "latest_batch",
+           "expression": "`latest_batch`"
+          }
+         ]
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "counter",
+       "frame": {
+        "showTitle": true,
+        "title": "Latest batch"
+       },
+       "encodings": {
+        "value": {
+         "fieldName": "latest_batch",
+         "displayName": "Latest batch"
+        }
+       }
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 5,
+      "width": 3,
+      "height": 3
+     }
+    },
+    {
+     "widget": {
+      "name": "overview-1-1",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "latest",
+         "disaggregated": true,
+         "fields": [
+          {
+           "name": "publication_type",
+           "expression": "`publication_type`"
+          }
+         ]
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "counter",
+       "frame": {
+        "showTitle": true,
+        "title": "Latest publication"
+       },
+       "encodings": {
+        "value": {
+         "fieldName": "publication_type",
+         "displayName": "Latest publication"
+        }
+       }
+      }
+     },
+     "position": {
+      "x": 3,
+      "y": 5,
+      "width": 3,
+      "height": 3
+     }
+    },
+    {
+     "widget": {
+      "name": "overview-1-2",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "latest",
+         "disaggregated": true,
+         "fields": [
+          {
+           "name": "risk_score",
+           "expression": "`risk_score`"
+          }
+         ]
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "counter",
+       "frame": {
+        "showTitle": true,
+        "title": "Latest risk score"
+       },
+       "encodings": {
+        "value": {
+         "fieldName": "risk_score",
+         "displayName": "Latest risk score"
+        }
+       }
+      }
+     },
+     "position": {
+      "x": 6,
+      "y": 5,
+      "width": 3,
+      "height": 3
+     }
+    },
+    {
+     "widget": {
+      "name": "overview-1-3",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "latest",
+         "disaggregated": true,
+         "fields": [
+          {
+           "name": "risk_level",
+           "expression": "`risk_level`"
+          }
+         ]
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "counter",
+       "frame": {
+        "showTitle": true,
+        "title": "Latest severity"
+       },
+       "encodings": {
+        "value": {
+         "fieldName": "risk_level",
+         "displayName": "Latest severity"
+        }
+       }
+      }
+     },
+     "position": {
+      "x": 9,
+      "y": 5,
+      "width": 3,
+      "height": 3
+     }
+    },
+    {
+     "widget": {
+      "name": "overview-2-0",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "overview",
+         "disaggregated": true,
+         "fields": [
+          {
+           "name": "batch_id",
+           "expression": "`batch_id`"
+          },
+          {
+           "name": "status",
+           "expression": "`status`"
+          },
+          {
+           "name": "publication_type",
+           "expression": "`publication_type`"
+          },
+          {
+           "name": "records_read",
+           "expression": "`records_read`"
+          },
+          {
+           "name": "records_published",
+           "expression": "`records_published`"
+          },
+          {
+           "name": "records_quarantined",
+           "expression": "`records_quarantined`"
+          },
+          {
+           "name": "reconciled",
+           "expression": "`reconciled`"
+          },
+          {
+           "name": "risk_score",
+           "expression": "`risk_score`"
+          },
+          {
+           "name": "risk_level",
+           "expression": "`risk_level`"
+          },
+          {
+           "name": "run_id",
+           "expression": "`run_id`"
+          },
+          {
+           "name": "started_at",
+           "expression": "`started_at`"
+          },
+          {
+           "name": "ended_at",
+           "expression": "`ended_at`"
+          },
+          {
+           "name": "duration_seconds",
+           "expression": "`duration_seconds`"
+          }
+         ]
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "table",
+       "frame": {
+        "showTitle": true,
+        "title": "Batches"
+       },
+       "encodings": {
+        "columns": [
+         {
+          "fieldName": "batch_id",
+          "displayName": "batch id"
+         },
+         {
+          "fieldName": "status",
+          "displayName": "status"
+         },
+         {
+          "fieldName": "publication_type",
+          "displayName": "publication type"
+         },
+         {
+          "fieldName": "records_read",
+          "displayName": "records read"
+         },
+         {
+          "fieldName": "records_published",
+          "displayName": "records published"
+         },
+         {
+          "fieldName": "records_quarantined",
+          "displayName": "records quarantined"
+         },
+         {
+          "fieldName": "reconciled",
+          "displayName": "reconciled"
+         },
+         {
+          "fieldName": "risk_score",
+          "displayName": "risk score"
+         },
+         {
+          "fieldName": "risk_level",
+          "displayName": "risk level"
+         },
+         {
+          "fieldName": "run_id",
+          "displayName": "run id"
+         },
+         {
+          "fieldName": "started_at",
+          "displayName": "started at"
+         },
+         {
+          "fieldName": "ended_at",
+          "displayName": "ended at"
+         },
+         {
+          "fieldName": "duration_seconds",
+          "displayName": "duration seconds"
+         }
+        ]
+       }
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 8,
+      "width": 12,
+      "height": 7
+     }
+    }
+   ]
+  },
+  {
+   "name": "quality",
+   "displayName": "Data quality",
+   "pageType": "PAGE_TYPE_CANVAS",
+   "layoutVersion": "GRID_V1",
+   "layout": [
+    {
+     "widget": {
+      "name": "quality-note",
+      "multilineTextboxSpec": {
+       "lines": [
+        "## Data quality\n",
+        "\n",
+        "A record can break several rules, so violations exceed affected records. Warnings (late, duplicate, new column) are shown separately from blocking errors and critical failures."
+       ]
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 2
+     }
+    },
+    {
+     "widget": {
+      "name": "quality-0-0",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "violations",
+         "disaggregated": false,
+         "fields": [
+          {
+           "name": "rule_code",
+           "expression": "`rule_code`"
+          },
+          {
+           "name": "sum(violations)",
+           "expression": "SUM(`violations`)"
+          },
+          {
+           "name": "severity",
+           "expression": "`severity`"
+          }
+         ]
+        }
+       }
+      ],
+      "spec": {
+       "version": 3,
+       "widgetType": "bar",
+       "encodings": {
+        "x": {
+         "fieldName": "rule_code",
+         "scale": {
+          "type": "categorical"
+         },
+         "displayName": "rule code"
+        },
+        "y": {
+         "scale": {
+          "type": "quantitative"
+         },
+         "fieldName": "sum(violations)",
+         "displayName": "Violations"
+        },
+        "color": {
+         "fieldName": "severity",
+         "scale": {
+          "type": "categorical"
+         },
+         "displayName": "severity"
+        }
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Rule violations by rule and severity"
+       }
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 2,
+      "width": 6,
+      "height": 6
+     }
+    },
+    {
+     "widget": {
+      "name": "quality-0-1",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "violations",
+         "disaggregated": false,
+         "fields": [
+          {
+           "name": "dimension",
+           "expression": "`dimension`"
+          },
+          {
+           "name": "sum(violations)",
+           "expression": "SUM(`violations`)"
+          },
+          {
+           "name": "severity",
+           "expression": "`severity`"
+          }
+         ]
+        }
+       }
+      ],
+      "spec": {
+       "version": 3,
+       "widgetType": "bar",
+       "encodings": {
+        "x": {
+         "fieldName": "dimension",
+         "scale": {
+          "type": "categorical"
+         },
+         "displayName": "dimension"
+        },
+        "y": {
+         "scale": {
+          "type": "quantitative"
+         },
+         "fieldName": "sum(violations)",
+         "displayName": "Violations"
+        },
+        "color": {
+         "fieldName": "severity",
+         "scale": {
+          "type": "categorical"
+         },
+         "displayName": "severity"
+        }
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Violations by quality dimension"
+       }
+      }
+     },
+     "position": {
+      "x": 6,
+      "y": 2,
+      "width": 6,
+      "height": 6
+     }
+    },
+    {
+     "widget": {
+      "name": "quality-1-0",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "overview",
+         "disaggregated": false,
+         "fields": [
+          {
+           "name": "batch_id",
+           "expression": "`batch_id`"
+          },
+          {
+           "name": "sum(records_valid)",
+           "expression": "SUM(`records_valid`)"
+          },
+          {
+           "name": "sum(unique_quarantined)",
+           "expression": "SUM(`unique_quarantined`)"
+          },
+          {
+           "name": "sum(unique_affected)",
+           "expression": "SUM(`unique_affected`)"
+          }
+         ]
+        }
+       }
+      ],
+      "spec": {
+       "version": 3,
+       "widgetType": "bar",
+       "encodings": {
+        "x": {
+         "fieldName": "batch_id",
+         "scale": {
+          "type": "categorical"
+         },
+         "displayName": "batch id"
+        },
+        "y": {
+         "scale": {
+          "type": "quantitative"
+         },
+         "fields": [
+          {
+           "fieldName": "sum(records_valid)",
+           "displayName": "Valid"
+          },
+          {
+           "fieldName": "sum(unique_quarantined)",
+           "displayName": "Quarantined"
+          },
+          {
+           "fieldName": "sum(unique_affected)",
+           "displayName": "Affected"
+          }
+         ]
+        }
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Distinct records per batch"
+       },
+       "mark": {
+        "layout": "group"
+       }
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 8,
+      "width": 12,
+      "height": 6
+     }
+    },
+    {
+     "widget": {
+      "name": "quality-2-0",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "overview",
+         "disaggregated": true,
+         "fields": [
+          {
+           "name": "batch_id",
+           "expression": "`batch_id`"
+          },
+          {
+           "name": "rule_violations",
+           "expression": "`rule_violations`"
+          },
+          {
+           "name": "blocking_violations",
+           "expression": "`blocking_violations`"
+          },
+          {
+           "name": "warning_violations",
+           "expression": "`warning_violations`"
+          },
+          {
+           "name": "unique_affected",
+           "expression": "`unique_affected`"
+          },
+          {
+           "name": "unique_quarantined",
+           "expression": "`unique_quarantined`"
+          },
+          {
+           "name": "invalid_rate",
+           "expression": "`invalid_rate`"
+          },
+          {
+           "name": "duplicates",
+           "expression": "`duplicates`"
+          },
+          {
+           "name": "late_arrivals",
+           "expression": "`late_arrivals`"
+          }
+         ]
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "table",
+       "frame": {
+        "showTitle": true,
+        "title": "Quality counts per batch"
+       },
+       "encodings": {
+        "columns": [
+         {
+          "fieldName": "batch_id",
+          "displayName": "batch id"
+         },
+         {
+          "fieldName": "rule_violations",
+          "displayName": "rule violations"
+         },
+         {
+          "fieldName": "blocking_violations",
+          "displayName": "blocking violations"
+         },
+         {
+          "fieldName": "warning_violations",
+          "displayName": "warning violations"
+         },
+         {
+          "fieldName": "unique_affected",
+          "displayName": "unique affected"
+         },
+         {
+          "fieldName": "unique_quarantined",
+          "displayName": "unique quarantined"
+         },
+         {
+          "fieldName": "invalid_rate",
+          "displayName": "invalid rate"
+         },
+         {
+          "fieldName": "duplicates",
+          "displayName": "duplicates"
+         },
+         {
+          "fieldName": "late_arrivals",
+          "displayName": "late arrivals"
+         }
+        ]
+       }
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 14,
+      "width": 12,
+      "height": 6
+     }
+    },
+    {
+     "widget": {
+      "name": "quality-3-0",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "violations",
+         "disaggregated": true,
+         "fields": [
+          {
+           "name": "batch_id",
+           "expression": "`batch_id`"
+          },
+          {
+           "name": "entity_name",
+           "expression": "`entity_name`"
+          },
+          {
+           "name": "rule_code",
+           "expression": "`rule_code`"
+          },
+          {
+           "name": "dimension",
+           "expression": "`dimension`"
+          },
+          {
+           "name": "severity",
+           "expression": "`severity`"
+          },
+          {
+           "name": "violations",
+           "expression": "`violations`"
+          },
+          {
+           "name": "total_count",
+           "expression": "`total_count`"
+          },
+          {
+           "name": "result_id",
+           "expression": "`result_id`"
+          }
+         ]
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "table",
+       "frame": {
+        "showTitle": true,
+        "title": "Rule results (no rows means no violations)"
+       },
+       "encodings": {
+        "columns": [
+         {
+          "fieldName": "batch_id",
+          "displayName": "batch id"
+         },
+         {
+          "fieldName": "entity_name",
+          "displayName": "entity name"
+         },
+         {
+          "fieldName": "rule_code",
+          "displayName": "rule code"
+         },
+         {
+          "fieldName": "dimension",
+          "displayName": "dimension"
+         },
+         {
+          "fieldName": "severity",
+          "displayName": "severity"
+         },
+         {
+          "fieldName": "violations",
+          "displayName": "violations"
+         },
+         {
+          "fieldName": "total_count",
+          "displayName": "total count"
+         },
+         {
+          "fieldName": "result_id",
+          "displayName": "result id"
+         }
+        ]
+       }
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 20,
+      "width": 12,
+      "height": 7
+     }
+    }
+   ]
+  },
+  {
+   "name": "operations",
+   "displayName": "Pipeline operations",
+   "pageType": "PAGE_TYPE_CANVAS",
+   "layoutVersion": "GRID_V1",
+   "layout": [
+    {
+     "widget": {
+      "name": "operations-note",
+      "multilineTextboxSpec": {
+       "lines": [
+        "## Pipeline operations\n",
+        "\n",
+        "One row per stage attempt. Only TECHNICAL_TRANSIENT failures are retried (at most 3 attempts). Re-ingesting a batch is safe; the ledger records each batch once."
+       ]
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 2
+     }
+    },
+    {
+     "widget": {
+      "name": "operations-0-0",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "runs",
+         "disaggregated": true,
+         "fields": [
+          {
+           "name": "started_at",
+           "expression": "`started_at`"
+          },
+          {
+           "name": "batch_id",
+           "expression": "`batch_id`"
+          },
+          {
+           "name": "stage",
+           "expression": "`stage`"
+          },
+          {
+           "name": "attempt",
+           "expression": "`attempt`"
+          },
+          {
+           "name": "status",
+           "expression": "`status`"
+          },
+          {
+           "name": "error_category",
+           "expression": "`error_category`"
+          },
+          {
+           "name": "error_message",
+           "expression": "`error_message`"
+          },
+          {
+           "name": "duration_seconds",
+           "expression": "`duration_seconds`"
+          },
+          {
+           "name": "run_id",
+           "expression": "`run_id`"
+          }
+         ]
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "table",
+       "frame": {
+        "showTitle": true,
+        "title": "Stage runs"
+       },
+       "encodings": {
+        "columns": [
+         {
+          "fieldName": "started_at",
+          "displayName": "started at"
+         },
+         {
+          "fieldName": "batch_id",
+          "displayName": "batch id"
+         },
+         {
+          "fieldName": "stage",
+          "displayName": "stage"
+         },
+         {
+          "fieldName": "attempt",
+          "displayName": "attempt"
+         },
+         {
+          "fieldName": "status",
+          "displayName": "status"
+         },
+         {
+          "fieldName": "error_category",
+          "displayName": "error category"
+         },
+         {
+          "fieldName": "error_message",
+          "displayName": "error message"
+         },
+         {
+          "fieldName": "duration_seconds",
+          "displayName": "duration seconds"
+         },
+         {
+          "fieldName": "run_id",
+          "displayName": "run id"
+         }
+        ]
+       }
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 2,
+      "width": 12,
+      "height": 8
+     }
+    },
+    {
+     "widget": {
+      "name": "operations-1-0",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ledger",
+         "disaggregated": true,
+         "fields": [
+          {
+           "name": "batch_id",
+           "expression": "`batch_id`"
+          },
+          {
+           "name": "records",
+           "expression": "`records`"
+          },
+          {
+           "name": "ingested_at",
+           "expression": "`ingested_at`"
+          },
+          {
+           "name": "manifest_sha",
+           "expression": "`manifest_sha`"
+          }
+         ]
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "table",
+       "frame": {
+        "showTitle": true,
+        "title": "Processed source batches"
+       },
+       "encodings": {
+        "columns": [
+         {
+          "fieldName": "batch_id",
+          "displayName": "batch id"
+         },
+         {
+          "fieldName": "records",
+          "displayName": "records"
+         },
+         {
+          "fieldName": "ingested_at",
+          "displayName": "ingested at"
+         },
+         {
+          "fieldName": "manifest_sha",
+          "displayName": "manifest sha"
+         }
+        ]
+       }
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 10,
+      "width": 12,
+      "height": 6
+     }
+    }
+   ]
+  },
+  {
+   "name": "risk",
+   "displayName": "Anomaly and risk",
+   "pageType": "PAGE_TYPE_CANVAS",
+   "layoutVersion": "GRID_V1",
+   "layout": [
+    {
+     "widget": {
+      "name": "risk-note",
+      "multilineTextboxSpec": {
+       "lines": [
+        "## Anomaly and risk\n",
+        "\n",
+        "Weighted sum of rates, 0-100. LOW 0-19, MEDIUM 20-49, HIGH 50+. A prioritisation heuristic: not a fraud probability and not a trained model."
+       ]
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 2
+     }
+    },
+    {
+     "widget": {
+      "name": "risk-0-0",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "overview",
+         "disaggregated": false,
+         "fields": [
+          {
+           "name": "batch_id",
+           "expression": "`batch_id`"
+          },
+          {
+           "name": "sum(risk_score)",
+           "expression": "SUM(`risk_score`)"
+          }
+         ]
+        }
+       }
+      ],
+      "spec": {
+       "version": 3,
+       "widgetType": "bar",
+       "encodings": {
+        "x": {
+         "fieldName": "batch_id",
+         "scale": {
+          "type": "categorical"
+         },
+         "displayName": "batch id"
+        },
+        "y": {
+         "scale": {
+          "type": "quantitative"
+         },
+         "fieldName": "sum(risk_score)",
+         "displayName": "Risk score"
+        }
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Risk score by batch"
+       }
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 2,
+      "width": 6,
+      "height": 6
+     }
+    },
+    {
+     "widget": {
+      "name": "risk-0-1",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "risk",
+         "disaggregated": false,
+         "fields": [
+          {
+           "name": "batch_id",
+           "expression": "`batch_id`"
+          },
+          {
+           "name": "sum(contribution)",
+           "expression": "SUM(`contribution`)"
+          },
+          {
+           "name": "feature",
+           "expression": "`feature`"
+          }
+         ]
+        }
+       }
+      ],
+      "spec": {
+       "version": 3,
+       "widgetType": "bar",
+       "encodings": {
+        "x": {
+         "fieldName": "batch_id",
+         "scale": {
+          "type": "categorical"
+         },
+         "displayName": "batch id"
+        },
+        "y": {
+         "scale": {
+          "type": "quantitative"
+         },
+         "fieldName": "sum(contribution)",
+         "displayName": "Points"
+        },
+        "color": {
+         "fieldName": "feature",
+         "scale": {
+          "type": "categorical"
+         },
+         "displayName": "feature"
+        }
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Score contribution by feature"
+       }
+      }
+     },
+     "position": {
+      "x": 6,
+      "y": 2,
+      "width": 6,
+      "height": 6
+     }
+    },
+    {
+     "widget": {
+      "name": "risk-1-0",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "risk",
+         "disaggregated": true,
+         "fields": [
+          {
+           "name": "batch_id",
+           "expression": "`batch_id`"
+          },
+          {
+           "name": "feature",
+           "expression": "`feature`"
+          },
+          {
+           "name": "value",
+           "expression": "`value`"
+          },
+          {
+           "name": "weight",
+           "expression": "`weight`"
+          },
+          {
+           "name": "contribution",
+           "expression": "`contribution`"
+          },
+          {
+           "name": "risk_score",
+           "expression": "`risk_score`"
+          },
+          {
+           "name": "risk_level",
+           "expression": "`risk_level`"
+          }
+         ]
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "table",
+       "frame": {
+        "showTitle": true,
+        "title": "Features, weights and contributions"
+       },
+       "encodings": {
+        "columns": [
+         {
+          "fieldName": "batch_id",
+          "displayName": "batch id"
+         },
+         {
+          "fieldName": "feature",
+          "displayName": "feature"
+         },
+         {
+          "fieldName": "value",
+          "displayName": "value"
+         },
+         {
+          "fieldName": "weight",
+          "displayName": "weight"
+         },
+         {
+          "fieldName": "contribution",
+          "displayName": "contribution"
+         },
+         {
+          "fieldName": "risk_score",
+          "displayName": "risk score"
+         },
+         {
+          "fieldName": "risk_level",
+          "displayName": "risk level"
+         }
+        ]
+       }
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 8,
+      "width": 12,
+      "height": 8
+     }
+    }
+   ]
+  },
+  {
+   "name": "lineage",
+   "displayName": "Reconciliation and lineage",
+   "pageType": "PAGE_TYPE_CANVAS",
+   "layoutVersion": "GRID_V1",
+   "layout": [
+    {
+     "widget": {
+      "name": "lineage-note",
+      "multilineTextboxSpec": {
+       "lines": [
+        "## Reconciliation and lineage\n",
+        "\n",
+        "Source = Bronze read = Silver valid + quarantined. Published equals valid unless the batch is held."
+       ]
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 2
+     }
+    },
+    {
+     "widget": {
+      "name": "lineage-0-0",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "overview",
+         "disaggregated": true,
+         "fields": [
+          {
+           "name": "batch_id",
+           "expression": "`batch_id`"
+          },
+          {
+           "name": "source_records",
+           "expression": "`source_records`"
+          },
+          {
+           "name": "records_read",
+           "expression": "`records_read`"
+          },
+          {
+           "name": "records_valid",
+           "expression": "`records_valid`"
+          },
+          {
+           "name": "records_quarantined",
+           "expression": "`records_quarantined`"
+          },
+          {
+           "name": "records_published",
+           "expression": "`records_published`"
+          },
+          {
+           "name": "reconciled",
+           "expression": "`reconciled`"
+          },
+          {
+           "name": "status",
+           "expression": "`status`"
+          }
+         ]
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "table",
+       "frame": {
+        "showTitle": true,
+        "title": "Source to Gold"
+       },
+       "encodings": {
+        "columns": [
+         {
+          "fieldName": "batch_id",
+          "displayName": "batch id"
+         },
+         {
+          "fieldName": "source_records",
+          "displayName": "source records"
+         },
+         {
+          "fieldName": "records_read",
+          "displayName": "records read"
+         },
+         {
+          "fieldName": "records_valid",
+          "displayName": "records valid"
+         },
+         {
+          "fieldName": "records_quarantined",
+          "displayName": "records quarantined"
+         },
+         {
+          "fieldName": "records_published",
+          "displayName": "records published"
+         },
+         {
+          "fieldName": "reconciled",
+          "displayName": "reconciled"
+         },
+         {
+          "fieldName": "status",
+          "displayName": "status"
+         }
+        ]
+       }
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 2,
+      "width": 12,
+      "height": 6
+     }
+    },
+    {
+     "widget": {
+      "name": "lineage-1-0",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "lineage",
+         "disaggregated": true,
+         "fields": [
+          {
+           "name": "batch_id",
+           "expression": "`batch_id`"
+          },
+          {
+           "name": "dataset",
+           "expression": "`dataset`"
+          },
+          {
+           "name": "source_file",
+           "expression": "`source_file`"
+          },
+          {
+           "name": "run_id",
+           "expression": "`run_id`"
+          },
+          {
+           "name": "gold_rows",
+           "expression": "`gold_rows`"
+          },
+          {
+           "name": "distinct_keys",
+           "expression": "`distinct_keys`"
+          }
+         ]
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "table",
+       "frame": {
+        "showTitle": true,
+        "title": "Gold rows by source file and run"
+       },
+       "encodings": {
+        "columns": [
+         {
+          "fieldName": "batch_id",
+          "displayName": "batch id"
+         },
+         {
+          "fieldName": "dataset",
+          "displayName": "dataset"
+         },
+         {
+          "fieldName": "source_file",
+          "displayName": "source file"
+         },
+         {
+          "fieldName": "run_id",
+          "displayName": "run id"
+         },
+         {
+          "fieldName": "gold_rows",
+          "displayName": "gold rows"
+         },
+         {
+          "fieldName": "distinct_keys",
+          "displayName": "distinct keys"
+         }
+        ]
+       }
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 8,
+      "width": 12,
+      "height": 8
+     }
+    }
+   ]
+  },
+  {
+   "name": "incidents",
+   "displayName": "Incident register",
+   "pageType": "PAGE_TYPE_CANVAS",
+   "layoutVersion": "GRID_V1",
+   "layout": [
+    {
+     "widget": {
+      "name": "incidents-note",
+      "multilineTextboxSpec": {
+       "lines": [
+        "## Incident register\n",
+        "\n",
+        "An empty table means no batch has needed an incident. Summaries are labelled MODEL or TEMPLATE_FALLBACK. Evidence shows masked IDs and rule codes only."
+       ]
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 2
+     }
+    },
+    {
+     "widget": {
+      "name": "incidents-0-0",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "incidents",
+         "disaggregated": true,
+         "fields": [
+          {
+           "name": "incident_id",
+           "expression": "`incident_id`"
+          },
+          {
+           "name": "batch_id",
+           "expression": "`batch_id`"
+          },
+          {
+           "name": "incident_status",
+           "expression": "`incident_status`"
+          },
+          {
+           "name": "risk_level",
+           "expression": "`risk_level`"
+          },
+          {
+           "name": "risk_score",
+           "expression": "`risk_score`"
+          },
+          {
+           "name": "summary_type",
+           "expression": "`summary_type`"
+          },
+          {
+           "name": "opened_at",
+           "expression": "`opened_at`"
+          },
+          {
+           "name": "quarantined_records",
+           "expression": "`quarantined_records`"
+          },
+          {
+           "name": "total_records",
+           "expression": "`total_records`"
+          },
+          {
+           "name": "latest_approval_state",
+           "expression": "`latest_approval_state`"
+          },
+          {
+           "name": "latest_approval_id",
+           "expression": "`latest_approval_id`"
+          }
+         ]
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "table",
+       "frame": {
+        "showTitle": true,
+        "title": "Incidents"
+       },
+       "encodings": {
+        "columns": [
+         {
+          "fieldName": "incident_id",
+          "displayName": "incident id"
+         },
+         {
+          "fieldName": "batch_id",
+          "displayName": "batch id"
+         },
+         {
+          "fieldName": "incident_status",
+          "displayName": "incident status"
+         },
+         {
+          "fieldName": "risk_level",
+          "displayName": "risk level"
+         },
+         {
+          "fieldName": "risk_score",
+          "displayName": "risk score"
+         },
+         {
+          "fieldName": "summary_type",
+          "displayName": "summary type"
+         },
+         {
+          "fieldName": "opened_at",
+          "displayName": "opened at"
+         },
+         {
+          "fieldName": "quarantined_records",
+          "displayName": "quarantined records"
+         },
+         {
+          "fieldName": "total_records",
+          "displayName": "total records"
+         },
+         {
+          "fieldName": "latest_approval_state",
+          "displayName": "latest approval state"
+         },
+         {
+          "fieldName": "latest_approval_id",
+          "displayName": "latest approval id"
+         }
+        ]
+       }
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 2,
+      "width": 12,
+      "height": 6
+     }
+    },
+    {
+     "widget": {
+      "name": "incidents-1-0",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "incidents",
+         "disaggregated": true,
+         "fields": [
+          {
+           "name": "incident_id",
+           "expression": "`incident_id`"
+          },
+          {
+           "name": "what_happened",
+           "expression": "`what_happened`"
+          },
+          {
+           "name": "evidence",
+           "expression": "`evidence`"
+          },
+          {
+           "name": "rule_codes",
+           "expression": "`rule_codes`"
+          },
+          {
+           "name": "next_checks",
+           "expression": "`next_checks`"
+          },
+          {
+           "name": "latest_recovery_result",
+           "expression": "`latest_recovery_result`"
+          }
+         ]
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "table",
+       "frame": {
+        "showTitle": true,
+        "title": "Explanation and evidence"
+       },
+       "encodings": {
+        "columns": [
+         {
+          "fieldName": "incident_id",
+          "displayName": "incident id"
+         },
+         {
+          "fieldName": "what_happened",
+          "displayName": "what happened"
+         },
+         {
+          "fieldName": "evidence",
+          "displayName": "evidence"
+         },
+         {
+          "fieldName": "rule_codes",
+          "displayName": "rule codes"
+         },
+         {
+          "fieldName": "next_checks",
+          "displayName": "next checks"
+         },
+         {
+          "fieldName": "latest_recovery_result",
+          "displayName": "latest recovery result"
+         }
+        ]
+       }
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 8,
+      "width": 12,
+      "height": 6
+     }
+    },
+    {
+     "widget": {
+      "name": "incidents-2-0",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "approvals",
+         "disaggregated": true,
+         "fields": [
+          {
+           "name": "event_at",
+           "expression": "`event_at`"
+          },
+          {
+           "name": "batch_id",
+           "expression": "`batch_id`"
+          },
+          {
+           "name": "approval_id",
+           "expression": "`approval_id`"
+          },
+          {
+           "name": "event_seq",
+           "expression": "`event_seq`"
+          },
+          {
+           "name": "state",
+           "expression": "`state`"
+          },
+          {
+           "name": "actor",
+           "expression": "`actor`"
+          },
+          {
+           "name": "reason",
+           "expression": "`reason`"
+          },
+          {
+           "name": "execution_result",
+           "expression": "`execution_result`"
+          }
+         ]
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "table",
+       "frame": {
+        "showTitle": true,
+        "title": "Approval audit"
+       },
+       "encodings": {
+        "columns": [
+         {
+          "fieldName": "event_at",
+          "displayName": "event at"
+         },
+         {
+          "fieldName": "batch_id",
+          "displayName": "batch id"
+         },
+         {
+          "fieldName": "approval_id",
+          "displayName": "approval id"
+         },
+         {
+          "fieldName": "event_seq",
+          "displayName": "event seq"
+         },
+         {
+          "fieldName": "state",
+          "displayName": "state"
+         },
+         {
+          "fieldName": "actor",
+          "displayName": "actor"
+         },
+         {
+          "fieldName": "reason",
+          "displayName": "reason"
+         },
+         {
+          "fieldName": "execution_result",
+          "displayName": "execution result"
+         }
+        ]
+       }
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 14,
+      "width": 12,
+      "height": 6
+     }
+    },
+    {
+     "widget": {
+      "name": "incidents-3-0",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "evidence",
+         "disaggregated": true,
+         "fields": [
+          {
+           "name": "batch_id",
+           "expression": "`batch_id`"
+          },
+          {
+           "name": "entity_name",
+           "expression": "`entity_name`"
+          },
+          {
+           "name": "masked_record_id",
+           "expression": "`masked_record_id`"
+          },
+          {
+           "name": "line_number",
+           "expression": "`line_number`"
+          },
+          {
+           "name": "reason_codes",
+           "expression": "`reason_codes`"
+          }
+         ]
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "table",
+       "frame": {
+        "showTitle": true,
+        "title": "Quarantined records (masked)"
+       },
+       "encodings": {
+        "columns": [
+         {
+          "fieldName": "batch_id",
+          "displayName": "batch id"
+         },
+         {
+          "fieldName": "entity_name",
+          "displayName": "entity name"
+         },
+         {
+          "fieldName": "masked_record_id",
+          "displayName": "masked record id"
+         },
+         {
+          "fieldName": "line_number",
+          "displayName": "line number"
+         },
+         {
+          "fieldName": "reason_codes",
+          "displayName": "reason codes"
+         }
+        ]
+       }
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 20,
+      "width": 12,
+      "height": 7
+     }
+    }
+   ]
+  },
+  {
+   "name": "filters",
+   "displayName": "Filters",
+   "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+   "layoutVersion": "GRID_V1",
+   "layout": [
+    {
+     "widget": {
+      "name": "filter-0",
+      "queries": [
+       {
+        "name": "batch_overview",
+        "query": {
+         "datasetName": "overview",
+         "disaggregated": false,
+         "fields": [
+          {
+           "name": "batch_id",
+           "expression": "`batch_id`"
+          }
+         ]
+        }
+       },
+       {
+        "name": "batch_violations",
+        "query": {
+         "datasetName": "violations",
+         "disaggregated": false,
+         "fields": [
+          {
+           "name": "batch_id",
+           "expression": "`batch_id`"
+          }
+         ]
+        }
+       },
+       {
+        "name": "batch_runs",
+        "query": {
+         "datasetName": "runs",
+         "disaggregated": false,
+         "fields": [
+          {
+           "name": "batch_id",
+           "expression": "`batch_id`"
+          }
+         ]
+        }
+       },
+       {
+        "name": "batch_ledger",
+        "query": {
+         "datasetName": "ledger",
+         "disaggregated": false,
+         "fields": [
+          {
+           "name": "batch_id",
+           "expression": "`batch_id`"
+          }
+         ]
+        }
+       },
+       {
+        "name": "batch_risk",
+        "query": {
+         "datasetName": "risk",
+         "disaggregated": false,
+         "fields": [
+          {
+           "name": "batch_id",
+           "expression": "`batch_id`"
+          }
+         ]
+        }
+       },
+       {
+        "name": "batch_lineage",
+        "query": {
+         "datasetName": "lineage",
+         "disaggregated": false,
+         "fields": [
+          {
+           "name": "batch_id",
+           "expression": "`batch_id`"
+          }
+         ]
+        }
+       },
+       {
+        "name": "batch_incidents",
+        "query": {
+         "datasetName": "incidents",
+         "disaggregated": false,
+         "fields": [
+          {
+           "name": "batch_id",
+           "expression": "`batch_id`"
+          }
+         ]
+        }
+       },
+       {
+        "name": "batch_approvals",
+        "query": {
+         "datasetName": "approvals",
+         "disaggregated": false,
+         "fields": [
+          {
+           "name": "batch_id",
+           "expression": "`batch_id`"
+          }
+         ]
+        }
+       },
+       {
+        "name": "batch_evidence",
+        "query": {
+         "datasetName": "evidence",
+         "disaggregated": false,
+         "fields": [
+          {
+           "name": "batch_id",
+           "expression": "`batch_id`"
+          }
+         ]
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "filter-multi-select",
+       "frame": {
+        "showTitle": true,
+        "title": "Batch"
+       },
+       "encodings": {
+        "fields": [
+         {
+          "fieldName": "batch_id",
+          "displayName": "Batch",
+          "queryName": "batch_overview"
+         },
+         {
+          "fieldName": "batch_id",
+          "displayName": "Batch",
+          "queryName": "batch_violations"
+         },
+         {
+          "fieldName": "batch_id",
+          "displayName": "Batch",
+          "queryName": "batch_runs"
+         },
+         {
+          "fieldName": "batch_id",
+          "displayName": "Batch",
+          "queryName": "batch_ledger"
+         },
+         {
+          "fieldName": "batch_id",
+          "displayName": "Batch",
+          "queryName": "batch_risk"
+         },
+         {
+          "fieldName": "batch_id",
+          "displayName": "Batch",
+          "queryName": "batch_lineage"
+         },
+         {
+          "fieldName": "batch_id",
+          "displayName": "Batch",
+          "queryName": "batch_incidents"
+         },
+         {
+          "fieldName": "batch_id",
+          "displayName": "Batch",
+          "queryName": "batch_approvals"
+         },
+         {
+          "fieldName": "batch_id",
+          "displayName": "Batch",
+          "queryName": "batch_evidence"
+         }
+        ]
+       }
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 0,
+      "width": 2,
+      "height": 2
+     }
+    },
+    {
+     "widget": {
+      "name": "filter-1",
+      "queries": [
+       {
+        "name": "severity_overview",
+        "query": {
+         "datasetName": "overview",
+         "disaggregated": false,
+         "fields": [
+          {
+           "name": "risk_level",
+           "expression": "`risk_level`"
+          }
+         ]
+        }
+       },
+       {
+        "name": "severity_risk",
+        "query": {
+         "datasetName": "risk",
+         "disaggregated": false,
+         "fields": [
+          {
+           "name": "risk_level",
+           "expression": "`risk_level`"
+          }
+         ]
+        }
+       },
+       {
+        "name": "severity_incidents",
+        "query": {
+         "datasetName": "incidents",
+         "disaggregated": false,
+         "fields": [
+          {
+           "name": "risk_level",
+           "expression": "`risk_level`"
+          }
+         ]
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "filter-multi-select",
+       "frame": {
+        "showTitle": true,
+        "title": "Risk severity"
+       },
+       "encodings": {
+        "fields": [
+         {
+          "fieldName": "risk_level",
+          "displayName": "Risk severity",
+          "queryName": "severity_overview"
+         },
+         {
+          "fieldName": "risk_level",
+          "displayName": "Risk severity",
+          "queryName": "severity_risk"
+         },
+         {
+          "fieldName": "risk_level",
+          "displayName": "Risk severity",
+          "queryName": "severity_incidents"
+         }
+        ]
+       }
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 2,
+      "width": 2,
+      "height": 2
+     }
+    },
+    {
+     "widget": {
+      "name": "filter-2",
+      "queries": [
+       {
+        "name": "status_overview",
+        "query": {
+         "datasetName": "overview",
+         "disaggregated": false,
+         "fields": [
+          {
+           "name": "status",
+           "expression": "`status`"
+          }
+         ]
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "filter-multi-select",
+       "frame": {
+        "showTitle": true,
+        "title": "Batch status"
+       },
+       "encodings": {
+        "fields": [
+         {
+          "fieldName": "status",
+          "displayName": "Batch status",
+          "queryName": "status_overview"
+         }
+        ]
+       }
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 4,
+      "width": 2,
+      "height": 2
+     }
+    },
+    {
+     "widget": {
+      "name": "filter-3",
+      "queries": [
+       {
+        "name": "when_overview",
+        "query": {
+         "datasetName": "overview",
+         "disaggregated": false,
+         "fields": [
+          {
+           "name": "started_at",
+           "expression": "`started_at`"
+          }
+         ]
+        }
+       },
+       {
+        "name": "when_runs",
+        "query": {
+         "datasetName": "runs",
+         "disaggregated": false,
+         "fields": [
+          {
+           "name": "started_at",
+           "expression": "`started_at`"
+          }
+         ]
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "filter-date-range-picker",
+       "frame": {
+        "showTitle": true,
+        "title": "Run start date"
+       },
+       "encodings": {
+        "fields": [
+         {
+          "fieldName": "started_at",
+          "displayName": "Run start date",
+          "queryName": "when_overview"
+         },
+         {
+          "fieldName": "started_at",
+          "displayName": "Run start date",
+          "queryName": "when_runs"
+         }
+        ]
+       }
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 6,
+      "width": 2,
+      "height": 2
+     }
+    }
+   ]
+  }
+ ]
+}
